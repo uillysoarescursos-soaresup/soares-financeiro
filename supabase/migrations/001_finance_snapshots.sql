@@ -10,14 +10,15 @@ create table public.finance_snapshots (
 );
 alter table public.finance_snapshots enable row level security;
 revoke all on public.finance_snapshots from public, anon, authenticated;
-grant select on public.finance_snapshots to authenticated;
+grant select, insert on public.finance_snapshots to authenticated;
 create policy finance_read_own on public.finance_snapshots for select to authenticated using ((select auth.uid()) = user_id);
+create policy finance_insert_own on public.finance_snapshots for insert to authenticated with check ((select auth.uid()) = user_id);
 
 -- Cada escrita gera uma revisão imutável. Revisões concorrentes não
 -- substituem os dados existentes. O cliente deve tratar conflitos.
 create function public.finance_save(p_expected_revision bigint, p_payload jsonb)
 returns bigint
-language plpgsql security definer set search_path = ''
+language plpgsql security invoker set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
